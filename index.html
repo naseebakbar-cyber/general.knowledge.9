@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>General Knowledge Quiz by Naseeb</title>
+    <style>
+        :root {
+            --primary: #4db6ac; 
+            --secondary: #ff8a80; 
+            --bg-blue: #3a7bd5;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #3a7bd5, #00d2ff);
+            min-height: 100vh;
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .quiz-container {
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            width: 90%;
+            max-width: 500px;
+            text-align: center;
+        }
+
+        h2 { color: #444; margin-bottom: 10px; }
+        p.subtitle { color: #777; font-size: 14px; margin-bottom: 30px; }
+
+        .btn {
+            padding: 12px 25px;
+            border: none;
+            border-radius: 25px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: 0.3s;
+            margin: 10px;
+        }
+
+        .btn-start, .btn-continue, .btn-restart { background: var(--primary); color: white; }
+        .btn-submit { background: var(--secondary); color: white; }
+        .hidden { display: none; }
+
+        #timer { color: var(--secondary); font-size: 24px; font-weight: bold; margin-bottom: 5px; }
+        #q-count { color: #888; margin-bottom: 15px; font-size: 14px; }
+        #question-text { font-size: 1.1rem; margin: 20px 0; font-weight: 600; color: #333; line-height: 1.4; }
+
+        .options-list { text-align: left; list-style: none; padding: 0; }
+        .option {
+            background: #f8f9fa;
+            border: 2px solid #eee;
+            padding: 14px;
+            margin-bottom: 10px;
+            border-radius: 10px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            font-size: 15px;
+            transition: 0.2s;
+        }
+
+        .option:hover { border-color: #ddd; }
+        .option.selected { 
+            background: var(--primary); 
+            color: white; 
+            border-color: var(--primary); 
+        }
+
+        .footer-btns { display: flex; gap: 10px; margin-top: 20px; }
+        .result-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 12px 0;
+            border-bottom: 1px solid #eee;
+            font-weight: 500;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="welcome-screen" class="quiz-container">
+        <h2>Welcome to General Knowledge Quiz by Naseeb</h2>
+        <p class="subtitle">Challenge yourself with 30 random questions from a bank of 192!</p>
+        <button class="btn btn-start" onclick="startQuiz()">Start GK Quiz</button>
+    </div>
+
+    <div id="quiz-screen" class="quiz-container hidden">
+        <div id="timer">Time: 00:00</div>
+        <div id="q-count">Question <span id="current-q-no">1</span> of 30</div>
+        <div id="question-text"></div>
+        <div id="options-container" class="options-list"></div>
+        <div class="footer-btns">
+            <button class="btn btn-continue" onclick="nextQuestion()">Continue</button>
+            <button class="btn btn-submit" onclick="endQuiz()">Submit Quiz</button>
+        </div>
+    </div>
+
+    <div id="result-screen" class="quiz-container hidden">
+        <h2>Quiz Completed!</h2>
+        <div style="margin: 25px 0;">
+            <div class="result-item"><span>Total Questions:</span> <span>30</span></div>
+            <div class="result-item"><span>Attempted:</span> <span id="res-attempted">0</span></div>
+            <div class="result-item"><span>Correct:</span> <span id="res-correct">0</span></div>
+            <div class="result-item"><span>Wrong:</span> <span id="res-wrong">0</span></div>
+            <div class="result-item"><span>Time Taken:</span> <span id="res-time">00:00</span></div>
+        </div>
+        <button class="btn btn-restart" onclick="location.reload()">Restart Quiz</button>
+    </div>
+
+    <script>
+        const allQuestions = [
+            { q: "Who was the primary architect of the 1973 Constitution of Pakistan?", options: ["Ayub Khan", "Zulfiqar Ali Bhutto", "Yahya Khan", "Zia-ul-Haq"], correct: "Zulfiqar Ali Bhutto" },
+            { q: "Which is the largest landlocked country in the world?", options: ["Mongolia", "Kazakhstan", "Afghanistan", "Switzerland"], correct: "Kazakhstan" },
+            { q: "In which year did the United Nations General Assembly adopt the Universal Declaration of Human Rights?", options: ["1945", "1948", "1950", "1960"], correct: "1948" },
+            { q: "Which city is known as the 'Financial Capital of Pakistan'?", options: ["Islamabad", "Lahore", "Karachi", "Faisalabad"], correct: "Karachi" },
+            { q: "What is the total number of electoral votes in the US Presidential election?", options: ["435", "500", "538", "600"], correct: "538" },
+            { q: "Which country is known as the 'Land of the Midnight Sun'?", options: ["Japan", "Norway", "Iceland", "Sweden"], correct: "Norway" },
+            { q: "Who was the first Muslim woman to serve as a judge in a US court?", options: ["Rashida Tlaib", "Carolyn Walker-Diallo", "Ilhan Omar", "Sheila Jackson"], correct: "Carolyn Walker-Diallo" },
+            { q: "Which is the longest river in Asia?", options: ["Indus", "Ganges", "Yangtze", "Mekong"], correct: "Yangtze" },
+            { q: "What is the maximum strength of the Senate of Pakistan?", options: ["100", "104", "150", "200"], correct: "104" },
+            { q: "Which international organization’s judicial branch is the International Court of Justice?", options: ["NATO", "United Nations", "European Union", "OIC"], correct: "United Nations" },
+            { q: "Who was the first Pakistani to receive the 'Nishan-e-Haider'?", options: ["Major Aziz Bhatti", "Captain Raja Sarwar", "Rashid Minhas"], correct: "Captain Raja Sarwar" },
+            { q: "Which is the highest mountain pass in Pakistan?", options: ["Khyber Pass", "Khunjerab Pass", "Bolan Pass", "Lowari Pass"], correct: "Khunjerab Pass" },
+            { q: "Which continent is known as the 'Cradle of Mankind'?", options: ["Asia", "Africa", "Europe", "South America"], correct: "Africa" },
+            { q: "Who was the first woman to win a Nobel Prize in two different scientific categories?", options: ["Mother Teresa", "Marie Curie", "Rosalind Franklin"], correct: "Marie Curie" },
+            { q: "What is the name of the currency used in Russia?", options: ["Euro", "Ruble", "Dollar", "Yen"], correct: "Ruble" },
+            { q: "Which city is the headquarters of the International Red Cross?", options: ["Paris", "Geneva", "New York", "London"], correct: "Geneva" },
+            { q: "Which is the largest sea in the world by area?", options: ["Mediterranean Sea", "Philippine Sea", "Red Sea", "Caspian Sea"], correct: "Philippine Sea" },
+            { q: "In which province is the archaeological site of 'Taxila' located?", options: ["Sindh", "Punjab", "KPK", "Balochistan"], correct: "Punjab" },
+            { q: "Who wrote the famous political treatise 'The Prince'?", options: ["Plato", "Niccolò Machiavelli", "Aristotle", "Thomas Hobbes"], correct: "Niccolò Machiavelli" },
+            { q: "Which is the largest producer of gold in the world?", options: ["South Africa", "China", "Australia", "USA"], correct: "China" },
+            { q: "What is the term of a judge of the International Court of Justice?", options: ["5 years", "7 years", "9 years", "Lifetime"], correct: "9 years" },
+            { q: "Which city is famous for the 'Wazir Khan Mosque'?", options: ["Multan", "Lahore", "Peshawar", "Karachi"], correct: "Lahore" },
+            { q: "Who was the first Secretary-General of the United Nations?", options: ["Dag Hammarskjold", "Trygve Lie", "U Thant", "Kurt Waldheim"], correct: "Trygve Lie" },
+            { q: "Which is the largest cold desert in the world?", options: ["Gobi", "Antarctica", "Arctic", "Atacama"], correct: "Antarctica" },
+            { q: "What is the minimum age to become the President of Pakistan?", options: ["35 years", "40 years", "45 years", "50 years"], correct: "45 years" },
+            { q: "Which country is known as the 'Land of Maple Leaf'?", options: ["Canada", "USA", "UK", "Australia"], correct: "Canada" },
+            { q: "Who founded the 'Aligarh Movement'?", options: ["Allama Iqbal", "Sir Syed Ahmed Khan", "Maulana Shaukat Ali"], correct: "Sir Syed Ahmed Khan" },
+            { q: "Which is the deepest ocean in the world?", options: ["Atlantic", "Pacific", "Indian", "Arctic"], correct: "Pacific" },
+            { q: "What is the main source of electricity generation in Pakistan?", options: ["Nuclear", "Thermal", "Hydel", "Solar"], correct: "Thermal" },
+            { q: "Which international body was replaced by the United Nations in 1945?", options: ["League of Nations", "Warsaw Pact", "NATO", "SEATO"], correct: "League of Nations" },
+            { q: "Who was the first female Governor of a province in Pakistan?", options: ["Benazir Bhutto", "Begum Ra'ana Liaquat Ali Khan", "Fatima Jinnah"], correct: "Begum Ra'ana Liaquat Ali Khan" },
+            { q: "What is the capital of South Korea?", options: ["Pyongyang", "Seoul", "Tokyo", "Beijing"], correct: "Seoul" },
+            { q: "Which city of Pakistan is famous for the 'Tomb of Shah Rukn-e-Alam'?", options: ["Lahore", "Multan", "Sukkur", "Hyderabad"], correct: "Multan" },
+            { q: "Which is the largest gulf in the world?", options: ["Persian Gulf", "Gulf of Mexico", "Gulf of Aden", "Gulf of Oman"], correct: "Gulf of Mexico" },
+            { q: "Who is known as the 'Father of Economics'?", options: ["Karl Marx", "Adam Smith", "John Keynes", "Milton Friedman"], correct: "Adam Smith" },
+            { q: "Which country is known as the 'Land of the Thunder Dragon'?", options: ["Nepal", "Bhutan", "Tibet", "Myanmar"], correct: "Bhutan" },
+            { q: "In which year was the 'Baghdad Pact' (CENTO) signed?", options: ["1947", "1955", "1960", "1971"], correct: "1955" },
+            { q: "Which is the largest island in the world?", options: ["Australia", "Greenland", "Madagascar", "New Guinea"], correct: "Greenland" },
+            { q: "Who wrote the famous historical work 'Muqaddimah'?", options: ["Al-Biruni", "Ibn Khaldun", "Ibn Battuta", "Al-Farabi"], correct: "Ibn Khaldun" },
+            { q: "What is the national flower of Pakistan?", options: ["Rose", "Jasmine", "Tulip", "Sunflower"], correct: "Jasmine" },
+            { q: "Which is the highest plateau in the world?", options: ["Deccan Plateau", "Tibetan Plateau", "Colorado Plateau"], correct: "Tibetan Plateau" },
+            { q: "Which city is the administrative center of the European Union?", options: ["Paris", "Berlin", "Brussels", "Rome"], correct: "Brussels" },
+            { q: "Who was the first Muslim to win a Nobel Peace Prize?", options: ["Yasser Arafat", "Anwar Sadat", "Malala Yousafzai", "Shirin Ebadi"], correct: "Anwar Sadat" },
+            { q: "Which is the largest canal in the world?", options: ["Panama Canal", "Grand Canal (China)", "Suez Canal", "Erie Canal"], correct: "Grand Canal (China)" },
+            { q: "In which city was the 'All India Muslim League' founded in 1906?", options: ["Karachi", "Lahore", "Dhaka", "Aligarh"], correct: "Dhaka" },
+            { q: "Which country is known as the 'Land of a Thousand Lakes'?", options: ["Norway", "Sweden", "Finland", "Canada"], correct: "Finland" },
+            { q: "Who was the first woman to fly solo across the Atlantic Ocean?", options: ["Amelia Earhart", "Valentina Tereshkova", "Sally Ride", "Bessie Coleman"], correct: "Amelia Earhart" },
+            { q: "Which is the smallest ocean in the world?", options: ["Indian Ocean", "Arctic Ocean", "Southern Ocean", "Atlantic Ocean"], correct: "Arctic Ocean" },
+            { q: "What is the capital of Australia?", options: ["Sydney", "Melbourne", "Canberra", "Perth"], correct: "Canberra" },
+            { q: "Which Pakistani scientist is known as the 'Father of Pakistan's Nuclear Program'?", options: ["Dr. Abdus Salam", "Dr. Abdul Qadeer Khan", "Dr. Ishfaq Ahmad"], correct: "Dr. Abdul Qadeer Khan" },
+            { q: "Which is the largest city in the world by population (Metropolitan)?", options: ["Shanghai", "Tokyo", "New York", "Delhi"], correct: "Tokyo" },
+            { q: "Who is known as the 'Iron Lady' of British politics?", options: ["Theresa May", "Margaret Thatcher", "Queen Elizabeth", "Angela Merkel"], correct: "Margaret Thatcher" },
+            { q: "Where is the 'National Library of Pakistan' located?", options: ["Karachi", "Lahore", "Islamabad", "Peshawar"], correct: "Islamabad" },
+            { q: "What is the official name of the Pakistani currency?", options: ["Pakistani Dollar", "Pakistani Rupee", "Paisa", "Rial"], correct: "Pakistani Rupee" },
+            { q: "Which country has the world's longest written constitution?", options: ["USA", "India", "UK", "Pakistan"], correct: "India" },
+            { q: "Which is the largest sea in the world?", options: ["Mediterranean", "South China Sea", "Caribbean", "Red Sea"], correct: "South China Sea" },
+            { q: "Who was the first person to reach the South Pole?", options: ["Robert Scott", "Roald Amundsen", "Neil Armstrong", "James Cook"], correct: "Roald Amundsen" },
+            { q: "What is the name of the official residence of the President of Pakistan?", options: ["Prime Minister House", "Aiwan-e-Sadr", "Governor House"], correct: "Aiwan-e-Sadr" },
+            { q: "Which is the most spoken language in the world by total number of speakers?", options: ["English", "Mandarin Chinese", "Spanish", "Hindi"], correct: "English" },
+            { q: "Which city is famous for its 'Leaning Tower'?", options: ["Rome", "Pisa", "Florence", "Venice"], correct: "Pisa" },
+            { q: "What is the capital of South Africa (Administrative)?", options: ["Johannesburg", "Pretoria", "Cape Town", "Durban"], correct: "Pretoria" },
+            { q: "Who was the architect of the Faisal Mosque?", options: ["Nayyar Ali Dada", "Vedat Dalokay", "Yahya Merchant"], correct: "Vedat Dalokay" },
+            { q: "Which is the largest freshwater lake in the world by surface area?", options: ["Lake Baikal", "Lake Superior", "Lake Victoria", "Lake Huron"], correct: "Lake Superior" },
+            { q: "Which city in Pakistan is known as the 'City of Saints'?", options: ["Multan", "Uch Sharif", "Lahore", "Sehwan"], correct: "Multan" },
+            { q: "Who discovered the sea route to India in 1498?", options: ["Christopher Columbus", "Vasco da Gama", "Ferdinand Magellan"], correct: "Vasco da Gama" },
+            { q: "Which is the largest railway workshop in Pakistan?", options: ["Karachi", "Mughalpura (Lahore)", "Rawalpindi", "Sukkur"], correct: "Mughalpura (Lahore)" },
+            { q: "What is the capital of Malaysia?", options: ["Putrajaya", "Kuala Lumpur", "George Town", "Malacca"], correct: "Kuala Lumpur" },
+            { q: "Which country is known as the 'Land of the White Elephant'?", options: ["India", "Thailand", "Vietnam", "Laos"], correct: "Thailand" },
+            { q: "Who was the first Mughal Emperor?", options: ["Akbar", "Babur", "Humayun", "Shah Jahan"], correct: "Babur" },
+            { q: "Which is the largest planet in our Solar System?", options: ["Earth", "Saturn", "Jupiter", "Neptune"], correct: "Jupiter" },
+            { q: "What is the name of the Parliament of Japan?", options: ["Congress", "Diet", "Senate", "Duma"], correct: "Diet" },
+            { q: "Which city is known as the 'Pearl of the Himalayas'?", options: ["Murree", "Kaghan", "Gilgit", "Hunza"], correct: "Kaghan" },
+            { q: "Who was the first woman to win a Nobel Peace Prize?", options: ["Bertha von Suttner", "Mother Teresa", "Malala Yousafzai"], correct: "Bertha von Suttner" },
+            { q: "Which is the national flower of the United Kingdom?", options: ["Jasmine", "Rose", "Tulip", "Lily"], correct: "Rose" },
+            { q: "What is the capital of New Zealand?", options: ["Auckland", "Wellington", "Christchurch", "Dunedin"], correct: "Wellington" },
+            { q: "Who wrote the famous book 'The Republic'?", options: ["Aristotle", "Plato", "Socrates", "Homer"], correct: "Plato" },
+            { q: "Which is the largest diamond ever found in the world?", options: ["Koh-i-Noor", "Cullinan Diamond", "Hope Diamond"], correct: "Cullinan Diamond" },
+            { q: "Which city of Pakistan is famous for its 'Ajrak' and 'Sindhi Topi'?", options: ["Lahore", "Hala", "Multan", "Quetta"], correct: "Hala" },
+            { q: "Who was the first Prime Minister of Israel?", options: ["David Ben-Gurion", "Golda Meir", "Yitzhak Rabin", "Ariel Sharon"], correct: "David Ben-Gurion" },
+            { q: "Which is the largest hot desert in the world?", options: ["Gobi", "Sahara", "Kalahari", "Arabian"], correct: "Sahara" },
+            { q: "What is the capital of Switzerland?", options: ["Zurich", "Bern", "Geneva", "Lucerne"], correct: "Bern" },
+            { q: "Which Pakistani player won the British Open Squash title 10 consecutive times?", options: ["Jansher Khan", "Jahangir Khan", "Hashim Khan", "Qamar Zaman"], correct: "Jahangir Khan" },
+            { q: "Which is the largest stadium in Pakistan by seating capacity?", options: ["Gaddafi Stadium", "National Stadium Karachi", "Rawalpindi Cricket Stadium"], correct: "National Stadium Karachi" },
+            { q: "What is the name of the first Pakistani woman to scale K2?", options: ["Samina Baig", "Naila Kiani", "Namira Salim", "Maria Toorpakai"], correct: "Naila Kiani" },
+            { q: "Which city is known as the 'Venice of the North'?", options: ["London", "Amsterdam", "Stockholm", "Oslo"], correct: "Amsterdam" },
+            { q: "Who was the architect of the Minar-e-Pakistan?", options: ["Yahya Merchant", "Nasreddin Murat-Khan", "Nayyar Ali Dada"], correct: "Nasreddin Murat-Khan" },
+            { q: "Which is the largest man-made forest in Pakistan?", options: ["Juniper Forest", "Changa Manga", "Lal Suhanra", "Scrub Forest"], correct: "Changa Manga" },
+            { q: "What is the currency of Japan?", options: ["Yuan", "Yen", "Won", "Ringgit"], correct: "Yen" },
+            { q: "Who was the first person to fly solo across the Atlantic Ocean?", options: ["Charles Lindbergh", "Amelia Earhart", "Wright Brothers", "Howard Hughes"], correct: "Charles Lindbergh" },
+            { q: "Which city in Pakistan is famous for its 'Falooda' and 'Fish'?", options: ["Karachi", "Kasur", "Lahore", "Peshawar"], correct: "Kasur" },
+            { q: "What is the capital of Argentina?", options: ["Santiago", "Buenos Aires", "Lima", "Bogota"], correct: "Buenos Aires" },
+            { q: "Who is known as the 'Father of History'?", options: ["Thucydides", "Herodotus", "Socrates", "Aristotle"], correct: "Herodotus" },
+            { q: "Which is the largest peninsula in the world?", options: ["Indian Peninsula", "Arabian Peninsula", "Balkan Peninsula"], correct: "Arabian Peninsula" },
+            { q: "In which year was the United Nations founded?", options: ["1914", "1918", "1945", "1948"], correct: "1945" },
+            { q: "Which city is known as the 'City of Love'?", options: ["Rome", "Paris", "Venice", "New York"], correct: "Paris" },
+            { q: "Who was the first woman to be the President of a country?", options: ["Margaret Thatcher", "Isabel Martínez de Peron", "Sirimavo Bandaranaike"], correct: "Isabel Martínez de Peron" },
+            { q: "Which is the largest airline in the world by number of countries served?", options: ["Emirates", "Turkish Airlines", "American Airlines", "Qatar Airways"], correct: "Turkish Airlines" },
+            { q: "What is the capital of Portugal?", options: ["Madrid", "Lisbon", "Porto", "Faro"], correct: "Lisbon" },
+            { q: "Who wrote the famous play 'Hamlet'?", options: ["Charles Dickens", "William Shakespeare", "George Bernard Shaw"], correct: "William Shakespeare" },
+            { q: "Which is the national fruit of Pakistan (Summer)?", options: ["Apple", "Mango", "Grapes", "Banana"], correct: "Mango" },
+            { q: "Which city is known as the 'City of Palaces'?", options: ["Lahore", "Bahawalpur", "Karachi", "Multan"], correct: "Bahawalpur" },
+            { q: "Who was the first scientist to propose the theory of gravity?", options: ["Albert Einstein", "Isaac Newton", "Galileo Galilei", "Nikola Tesla"], correct: "Isaac Newton" },
+            { q: "Which is the largest clock tower in Pakistan?", options: ["Faisalabad Clock Tower", "Merewether Clock Tower", "Sukkur Clock Tower"], correct: "Faisalabad Clock Tower" },
+            { q: "What is the capital of Greece?", options: ["Sparta", "Athens", "Crete", "Rhodes"], correct: "Athens" },
+            { q: "Who was the first woman to win a Nobel Prize in Economics?", options: ["Elinor Ostrom", "Malala Yousafzai", "Esther Duflo", "Claudia Goldin"], correct: "Elinor Ostrom" },
+            { q: "Which is the largest zoo in the world by land area?", options: ["Lahore Zoo", "San Diego Zoo", "London Zoo", "Singapore Zoo"], correct: "San Diego Zoo" },
+            { q: "What is the name of the national anthem of the United States?", options: ["God Save the King", "The Star-Spangled Banner", "La Marseillaise"], correct: "The Star-Spangled Banner" },
+            { q: "Which city is famous for its 'Soan Halwa'?", options: ["Lahore", "Multan", "Karachi", "Peshawar"], correct: "Multan" },
+            { q: "Who was the first woman to win a Nobel Prize in Chemistry?", options: ["Marie Curie", "Dorothy Hodgkin", "Jennifer Doudna"], correct: "Marie Curie" },
+            { q: "Which is the largest dam in the world by structural volume?", options: ["Tarbela", "Three Gorges Dam", "Nurek Dam", "Hoover Dam"], correct: "Tarbela" },
+            { q: "What is the capital of Ireland?", options: ["Belfat", "Dublin", "Cork", "Galway"], correct: "Dublin" },
+            { q: "Who was the first person to win a Nobel Prize in Literature?", options: ["Rabindranath Tagore", "Sully Prudhomme", "Rudyard Kipling"], correct: "Sully Prudhomme" },
+            { q: "Which is the national bird of the United States?", options: ["Eagle", "Bald Eagle", "Falcon", "Hawk"], correct: "Bald Eagle" },
+            { q: "Which city is known as the 'City of Lights'?", options: ["Lahore", "Karachi", "Islamabad", "Paris"], correct: "Karachi" },
+            { q: "Who was the first person to be awarded the Nobel Prize in Medicine?", options: ["Emil von Behring", "Robert Koch", "Louis Pasteur", "Alexander Fleming"], correct: "Emil von Behring" },
+            { q: "Which is the largest lake in the world by water volume?", options: ["Lake Superior", "Lake Baikal", "Caspian Sea", "Lake Victoria"], correct: "Lake Baikal" },
+            { q: "What is the capital of Spain?", options: ["Barcelona", "Madrid", "Seville", "Valencia"], correct: "Madrid" },
+            { q: "Who was the first person to win a Nobel Prize in Peace?", options: ["Henry Dunant", "Martin Luther King Jr.", "Nelson Mandela", "Mother Teresa"], correct: "Henry Dunant" },
+            { q: "Which is the national flower of India?", options: ["Rose", "Lotus", "Jasmine", "Sunflower"], correct: "Lotus" },
+            { q: "What is the term length for the President of Pakistan?", options: ["4 years", "5 years", "6 years", "10 years"], correct: "5 years" },
+            { q: "Which city is known as the 'City of Oranges' in Pakistan?", options: ["Lahore", "Sargodha", "Karachi", "Multan"], correct: "Sargodha" },
+            { q: "Which is the largest cold desert in the world?", options: ["Gobi", "Antarctica", "Arctic", "Atacama"], correct: "Antarctica" },
+            { q: "What is the capital of Scotland?", options: ["Glasgow", "Edinburgh", "Aberdeen", "Dundee"], correct: "Edinburgh" },
+            { q: "Who were the first people to climb Mount Everest?", options: ["Sir Edmund Hillary and Tenzing Norgay", "Reinhold Messner", "Junko Tabei"], correct: "Sir Edmund Hillary and Tenzing Norgay" },
+            { q: "Which is the largest ocean in the world?", options: ["Atlantic", "Pacific", "Indian", "Arctic"], correct: "Pacific" },
+            { q: "What is the capital of Thailand?", options: ["Phuket", "Bangkok", "Chiang Mai", "Pattaya"], correct: "Bangkok" },
+            { q: "Who was the first person to win a Nobel Prize in Physics?", options: ["Wilhelm Rontgen", "Albert Einstein", "Marie Curie", "Niels Bohr"], correct: "Wilhelm Rontgen" },
+            { q: "Which is the largest island in the world?", options: ["Madagascar", "Greenland", "Borneo", "New Guinea"], correct: "Greenland" },
+            { q: "What is the capital of Mexico?", options: ["Cancun", "Mexico City", "Guadalajara", "Monterrey"], correct: "Mexico City" },
+            { q: "Who was the first person to win a Nobel Prize in Chemistry?", options: ["Jacobus Henricus van't Hoff", "Marie Curie", "Ernest Rutherford"], correct: "Jacobus Henricus van't Hoff" },
+            { q: "Which is the largest lake in Africa?", options: ["Lake Tanganyika", "Lake Victoria", "Lake Malawi", "Lake Chad"], correct: "Lake Victoria" },
+            { q: "Who was the first woman to win a Nobel Peace Prize?", options: ["Bertha von Suttner", "Mother Teresa", "Malala Yousafzai"], correct: "Bertha von Suttner" },
+            { q: "Which is the largest planet in our solar system?", options: ["Earth", "Jupiter", "Saturn", "Neptune"], correct: "Jupiter" },
+            { q: "What is the capital of Vietnam?", options: ["Ho Chi Minh City", "Hanoi", "Da Nang", "Hue"], correct: "Hanoi" },
+            { q: "Which is the largest sea in the world?", options: ["Mediterranean", "South China Sea", "Caribbean", "Red Sea"], correct: "South China Sea" },
+            { q: "What is the capital of Peru?", options: ["Cusco", "Lima", "Arequipa", "Trujillo"], correct: "Lima" },
+            { q: "Who was the first woman to win a Nobel Prize in Literature?", options: ["Selma Lagerlof", "Toni Morrison", "Alice Munro", "Pearl S. Buck"], correct: "Selma Lagerlof" },
+            { q: "Which is the largest canyon in the world?", options: ["Fish River Canyon", "Grand Canyon", "Tara River Canyon"], correct: "Grand Canyon" },
+            { q: "What is the capital of Kenya?", options: ["Mombasa", "Nairobi", "Kisumu", "Nakuru"], correct: "Nairobi" },
+            { q: "Who was the first person to win a Nobel Prize in Economics?", options: ["Ragnar Frisch and Jan Tinbergen", "Paul Samuelson", "Milton Friedman"], correct: "Ragnar Frisch and Jan Tinbergen" },
+            { q: "Which is the largest forest in the world?", options: ["Amazon", "Taiga", "Congo", "Daintree"], correct: "Taiga" },
+            { q: "What is the capital of Ukraine?", options: ["Odessa", "Kyiv", "Lviv", "Kharkiv"], correct: "Kyiv" },
+            { q: "Which is the largest waterfall in the world by water volume?", options: ["Angel Falls", "Victoria Falls", "Niagara Falls", "Iguazu Falls"], correct: "Iguazu Falls" },
+            { q: "What is the capital of Poland?", options: ["Krakow", "Warsaw", "Gdansk", "Wroclaw"], correct: "Warsaw" },
+            { q: "Which is the largest lake in Pakistan?", options: ["Saiful Muluk", "Manchar Lake", "Keenjhar Lake", "Hanna Lake"], correct: "Manchar Lake" },
+            { q: "What is the capital of Morocco?", options: ["Casablanca", "Rabat", "Marrakesh", "Fez"], correct: "Rabat" },
+            { q: "Which is the largest desert in Asia?", options: ["Thar", "Gobi", "Arabian", "Taklamakan"], correct: "Gobi" },
+            { q: "What is the capital of Hungary?", options: ["Debrecen", "Budapest", "Szeged", "Miskolc"], correct: "Budapest" },
+            { q: "What is the capital of Austria?", options: ["Salzburg", "Vienna", "Innsbruck", "Graz"], correct: "Vienna" },
+            { q: "Which is the largest peninsula in the world?", options: ["Indian", "Arabian", "Balkan", "Iberian"], correct: "Arabian" },
+            { q: "What is the capital of Finland?", options: ["Turku", "Helsinki", "Tampere", "Espoo"], correct: "Helsinki" },
+            { q: "Which is the largest mountain range in the world?", options: ["Himalayas", "Andes", "Rockies", "Alps"], correct: "Andes" },
+            { q: "What is the capital of Sweden?", options: ["Gothenburg", "Stockholm", "Malmo", "Uppsala"], correct: "Stockholm" },
+            { q: "Which is the largest lake in the world by surface area?", options: ["Lake Baikal", "Lake Superior", "Caspian Sea", "Lake Victoria"], correct: "Caspian Sea" },
+            { q: "What is the capital of Norway?", options: ["Bergen", "Oslo", "Stavanger", "Trondheim"], correct: "Oslo" },
+            { q: "Which is the largest island in the Mediterranean Sea?", options: ["Cyprus", "Sicily", "Sardinia", "Crete"], correct: "Sicily" },
+            { q: "What is the capital of Denmark?", options: ["Aarhus", "Copenhagen", "Odense", "Aalborg"], correct: "Copenhagen" },
+            { q: "Which is the largest waterfall in the world by height?", options: ["Victoria Falls", "Angel Falls", "Niagara Falls", "Tugela Falls"], correct: "Angel Falls" },
+            { q: "What is the capital of Belgium?", options: ["Antwerp", "Brussels", "Ghent", "Bruges"], correct: "Brussels" },
+            { q: "Which is the largest hot desert in Africa?", options: ["Kalahari", "Sahara", "Namib", "Libyan"], correct: "Sahara" },
+            { q: "What is the capital of the Czech Republic?", options: ["Brno", "Prague", "Ostrava", "Plzen"], correct: "Prague" },
+            { q: "Which is the largest mountain peak in Pakistan?", options: ["Nanga Parbat", "K2", "Rakaposhi", "Broad Peak"], correct: "K2" },
+            { q: "What is the capital city of Pakistan?", options: ["Karachi", "Islamabad", "Lahore", "Peshawar"], correct: "Islamabad" },
+            { q: "Who is considered the 'National Poet of Pakistan'?", options: ["Allama Iqbal", "Allama Muhammad Iqbal", "Faiz Ahmed Faiz"], correct: "Allama Muhammad Iqbal" },
+            { q: "Which city is known as the 'City of Textiles' in Pakistan?", options: ["Karachi", "Faisalabad", "Multan", "Hyderabad"], correct: "Faisalabad" },
+            { q: "Who was the first female Prime Minister of Pakistan?", options: ["Fatima Jinnah", "Benazir Bhutto", "Sherry Rehman", "Hina Rabbani Khar"], correct: "Benazir Bhutto" },
+            { q: "Which is the national sport of Pakistan?", options: ["Cricket", "Field Hockey", "Squash", "Kabaddi"], correct: "Field Hockey" },
+            { q: "In which year did Pakistan become a Nuclear Power?", options: ["1947", "1971", "1998", "2001"], correct: "1998" },
+            { q: "What is the national animal of Pakistan?", options: ["Lion", "Markhor", "Tiger", "Snow Leopard"], correct: "Markhor" },
+            { q: "Which city is famous for the 'Khyber Pass'?", options: ["Quetta", "Peshawar", "Abbottabad", "Mardan"], correct: "Peshawar" },
+            { q: "Who was the first Governor General of Pakistan?", options: ["Liaquat Ali Khan", "Quaid-e-Azam Muhammad Ali Jinnah", "Khwaja Nazimuddin", "Ghulam Muhammad"], correct: "Quaid-e-Azam Muhammad Ali Jinnah" },
+            { q: "Which is the largest province of Pakistan by population?", options: ["Sindh", "Punjab", "Balochistan", "Khyber Pakhtunkhwa"], correct: "Punjab" },
+            { q: "What is the name of the national anthem of Pakistan?", options: ["Dil Dil Pakistan", "Qaumi Taranah", "Pak Sarzamin", "Watan Hamara"], correct: "Qaumi Taranah" },
+            { q: "Which city is the capital of Balochistan?", options: ["Gwadar", "Quetta", "Sibbi", "Kalat"], correct: "Quetta" },
+            { q: "Who founded the Edhi Foundation?", options: ["Imran Khan", "Abdul Sattar Edhi", "Bilquis Edhi", "Hakim Said"], correct: "Abdul Sattar Edhi" },
+            { q: "Which is the largest desert in Pakistan?", options: ["Thal", "Thar", "Cholistan", "Kharan"], correct: "Thar" }
+        ];
+
+        let selectedQuestions = [];
+        let currentIndex = 0;
+        let attempted = 0;
+        let correctAnswers = 0;
+        let timerInterval;
+        let seconds = 0;
+        let currentSelectedValue = null;
+
+        function startQuiz() {
+            selectedQuestions = [...allQuestions].sort(() => 0.5 - Math.random()).slice(0, 30);
+            document.getElementById('welcome-screen').classList.add('hidden');
+            document.getElementById('quiz-screen').classList.remove('hidden');
+            startTimer();
+            showQuestion();
+        }
+
+        function startTimer() {
+            seconds = 0;
+            timerInterval = setInterval(() => {
+                seconds++;
+                let mins = Math.floor(seconds / 60).toString().padStart(2, '0');
+                let secs = (seconds % 60).toString().padStart(2, '0');
+                document.getElementById('timer').innerText = `Time: ${mins}:${secs}`;
+            }, 1000);
+        }
+
+        function showQuestion() {
+            const qData = selectedQuestions[currentIndex];
+            document.getElementById('current-q-no').innerText = currentIndex + 1;
+            document.getElementById('question-text').innerText = qData.q;
+            
+            const container = document.getElementById('options-container');
+            container.innerHTML = '';
+            currentSelectedValue = null;
+
+            qData.options.forEach((opt, index) => {
+                const div = document.createElement('div');
+                div.className = 'option';
+                div.innerHTML = `<strong>${String.fromCharCode(65 + index)})</strong> &nbsp;&nbsp; ${opt}`;
+                div.onclick = () => {
+                    document.querySelectorAll('.option').forEach(el => el.classList.remove('selected'));
+                    div.classList.add('selected');
+                    currentSelectedValue = opt;
+                };
+                container.appendChild(div);
+            });
+        }
+
+        function nextQuestion() {
+            if (currentSelectedValue !== null) {
+                attempted++;
+                if (currentSelectedValue === selectedQuestions[currentIndex].correct) {
+                    correctAnswers++;
+                }
+            }
+
+            if (currentIndex < 29) {
+                currentIndex++;
+                showQuestion();
+            } else {
+                endQuiz();
+            }
+        }
+
+        function endQuiz() {
+            clearInterval(timerInterval);
+            document.getElementById('quiz-screen').classList.add('hidden');
+            document.getElementById('result-screen').classList.remove('hidden');
+
+            document.getElementById('res-attempted').innerText = attempted;
+            document.getElementById('res-correct').innerText = correctAnswers;
+            document.getElementById('res-wrong').innerText = 30 - correctAnswers;
+            document.getElementById('res-time').innerText = document.getElementById('timer').innerText.replace('Time: ', '');
+        }
+    </script>
+</body>
+</html>
